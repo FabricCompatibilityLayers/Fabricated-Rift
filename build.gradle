@@ -18,8 +18,6 @@ sourceSets {
 	main {
 		compileClasspath += sourceSets.shim.output
 	}
-	legacyFabric
-	ornithe
 }
 
 repositories {
@@ -41,9 +39,10 @@ unimined.minecraft(sourceSets.shim) {
 	mappings {
 		searge()
 		mcp(project.mcp_channel, "${project.mcp_version}-${project.minecraft_version}")
+		ornitheGenVersion = 2
 	}
 
-	legacyFabric {
+	ornitheFabric {
 		loader project.loader_version
 	}
 }
@@ -55,11 +54,13 @@ unimined.minecraft {
 		searge()
 		mcp(project.mcp_channel, "${project.mcp_version}-${project.minecraft_version}")
 
+		ornitheGenVersion = 2
+
 		devFallbackNamespace("searge")
 		devNamespace("mcp")
 	}
 
-	legacyFabric {
+	ornitheFabric {
 		loader project.loader_version
 		accessWidener = file("src/main/resources/fabricated-rift.accesswidener")
 	}
@@ -67,32 +68,6 @@ unimined.minecraft {
 	mods.remap(configurations.riftImplementation) {
 		namespace("official")
 	}
-
-	defaultRemapJar = false
-}
-
-unimined.minecraft(sourceSets.legacyFabric) {
-	combineWith(sourceSets.main)
-
-	legacyFabric {
-		loader project.loader_version
-	}
-
-	defaultRemapJar = true
-}
-
-unimined.minecraft(sourceSets.ornithe) {
-	combineWith(sourceSets.main)
-
-	mappings {
-		ornitheGenVersion = 2
-	}
-
-	ornitheFabric {
-		loader project.loader_version
-	}
-
-	defaultRemapJar = true
 }
 
 dependencies {
@@ -102,28 +77,20 @@ dependencies {
 	implementation("com.github.thecatcore.CursedMixinExtensions:fabric:1.0.0") {
 		exclude(module: 'fabric-loader')
 	}
-	implementation("com.github.thecatcore:WFVAIO:1.2.1") {
-		exclude(module: 'fabric-loader')
-	}
-	implementation("net.legacyfabric.legacy-fabric-api:legacy-fabric-logger-api-v1:1.0.4+common+ae4aa0d092")
 
 	implementation("net.ornithemc:conditional-mixin:1.0.0")
-
-	legacyFabricInclude("net.ornithemc:conditional-mixin:1.0.0") {
-		transitive = false
-	}
-	ornitheInclude("net.ornithemc:conditional-mixin:1.0.0") {
+	include("net.ornithemc:conditional-mixin:1.0.0") {
 		transitive = false
 	}
 
 	// Ornithe Dependencies
 	fabricApi.osl(2, project.minecraft_version, project.osl_version).forEach {
-		ornitheModImplementation(it)
+		modImplementation(it)
 	}
-	ornitheModImplementation("com.terraformersmc:modmenu:0.5.0+mc1.13.2")
+	modImplementation("com.terraformersmc:modmenu:0.5.0+mc1.13.2")
 
-	// Rift mods fixes for Ornithe
-	ornitheImplementation("maven.modrinth:rei:VvjG778i")
+	// Rift mods fixes
+	implementation("maven.modrinth:rei:VvjG778i")
 }
 
 processResources {
@@ -170,10 +137,6 @@ tasks.withType(Jar).configureEach {
 		into("libs")
 	}
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-}
-
-jar {
-	enabled = false
 }
 
 // configure the maven publication
