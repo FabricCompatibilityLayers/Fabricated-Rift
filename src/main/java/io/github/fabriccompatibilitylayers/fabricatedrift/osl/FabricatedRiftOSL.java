@@ -3,6 +3,8 @@ package io.github.fabriccompatibilitylayers.fabricatedrift.osl;
 import net.ornithemc.osl.biomes.api.BiomeEvents;
 import net.ornithemc.osl.blockentities.api.BlockEntityEvents;
 import net.ornithemc.osl.blocks.api.BlockEvents;
+import net.ornithemc.osl.effects.api.StatusEffectEvents;
+import net.ornithemc.osl.enchantments.api.EnchantmentEvents;
 import net.ornithemc.osl.entities.api.EntityEvents;
 import net.ornithemc.osl.entrypoints.api.ModInitializer;
 import net.ornithemc.osl.items.api.ItemEvents;
@@ -53,6 +55,18 @@ public class FabricatedRiftOSL implements ModInitializer {
         EntityEvents.REGISTER_ENTITY_TYPES.register(() -> {
             for (EntityTypeAdder entityTypeAdder : RiftLoader.instance.getListeners(EntityTypeAdder.class)) {
                 entityTypeAdder.registerEntityTypes();
+            }
+        });
+
+        EnchantmentEvents.REGISTER_ENCHANTMENTS.register(() -> {
+            for (EnchantmentAdder enchantmentAdder : RiftLoader.instance.getListeners(EnchantmentAdder.class)) {
+                enchantmentAdder.registerEnchantments();
+            }
+        });
+
+        StatusEffectEvents.REGISTER_STATUS_EFFECTS.register(() -> {
+            for (MobEffectAdder mobEffectAdder : RiftLoader.instance.getListeners(MobEffectAdder.class)) {
+                mobEffectAdder.registerMobEffects();
             }
         });
 
