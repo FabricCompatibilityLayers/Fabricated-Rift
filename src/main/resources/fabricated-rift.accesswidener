@@ -13,7 +13,7 @@ accessible method net/minecraft/item/Item register (Lnet/minecraft/block/Block;)
 accessible method net/minecraft/item/Item register (Lnet/minecraft/block/Block;Lnet/minecraft/item/ItemGroup;)V
 accessible method net/minecraft/item/Item register (Lnet/minecraft/item/ItemBlock;)V
 accessible method net/minecraft/item/Item register (Lnet/minecraft/block/Block;Lnet/minecraft/item/Item;)V
-accessible method net/minecraft/item/Item registerItem (Ljava/lang/String;Lnet/minecraft/item/Item;)V
+accessible method net/minecraft/item/Item register (Ljava/lang/String;Lnet/minecraft/item/Item;)V
 accessible method net/minecraft/item/Item register (Lnet/minecraft/util/ResourceLocation;Lnet/minecraft/item/Item;)V
 
 accessible method net/minecraft/fluid/Fluid register (Ljava/lang/String;Lnet/minecraft/fluid/Fluid;)V
@@ -30,7 +30,7 @@ accessible method net/minecraft/particles/ParticleType register (Ljava/lang/Stri
 accessible method net/minecraft/particles/ParticleType register (Ljava/lang/String;ZLnet/minecraft/particles/IParticleData$IDeserializer;)V
 accessible method net/minecraft/particles/BasicParticleType <init> (Lnet/minecraft/util/ResourceLocation;Z)V
 
-accessible method net/minecraft/enchantment/Enchantment registerEnchantment (Ljava/lang/String;Lnet/minecraft/enchantment/Enchantment;)V
+accessible method net/minecraft/enchantment/Enchantment register (Ljava/lang/String;Lnet/minecraft/enchantment/Enchantment;)V
 accessible method net/minecraft/potion/Potion register (ILjava/lang/String;Lnet/minecraft/potion/Potion;)V
 accessible method net/minecraft/util/SoundEvent register (Ljava/lang/String;)V
 

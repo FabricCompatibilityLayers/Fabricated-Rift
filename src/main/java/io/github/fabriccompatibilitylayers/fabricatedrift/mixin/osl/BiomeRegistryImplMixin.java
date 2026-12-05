@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.At;
 @Conditional(modLoaded = @Mod("osl-biomes"))
 @Mixin(BiomeRegistryImpl.class)
 public class BiomeRegistryImplMixin {
-    @ModifyReturnValue(method = "register*", at = @At("RETURN"))
+    // remap = false: the target is not a Minecraft class, and remapping would narrow the selector to a single overload
+    @ModifyReturnValue(method = "register*", at = @At("RETURN"), remap = false)
     private static Biome rift$modifyBiome(Biome original) {
         NamespacedIdentifier identifier = BiomeRegistry.getIdentifier(original);
         int id = BiomeRegistry.getId(original);
