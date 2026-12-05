@@ -1,0 +1,12 @@
+plugins {
+	id 'java-gradle-plugin'
+}
+
+gradlePlugin {
+	plugins {
+		mcpMappings {
+			id = 'fabricated-rift.mcp-mappings'
+			implementationClass = 'io.github.fabriccompatibilitylayers.gradle.McpMappingsPlugin'
+		}
+	}
+}

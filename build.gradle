@@ -3,11 +3,8 @@ plugins {
 	id 'maven-publish'
 	id 'net.fabricmc.fabric-loom-remap' version '1.19-SNAPSHOT'
 	id 'ploceus' version '1.19-SNAPSHOT'
+	id 'fabricated-rift.mcp-mappings'
 }
-
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 
 version = project.mod_version
 group = project.maven_group
@@ -34,17 +31,6 @@ ploceus {
 }
 
 repositories {
-	// Holds the MCP mappings generated below, see generateMcpMappings
-	maven {
-		name = 'Generated MCP'
-		url = layout.projectDirectory.dir('.gradle/mcp-repo')
-		metadataSources {
-			artifact()
-		}
-		content {
-			includeGroup 'de.oceanlabs.mcp'
-		}
-	}
 	exclusiveContent {
 		forRepository {
 			maven {
@@ -65,107 +51,6 @@ repositories {
 	}
 }
 
-/*
- * MCP mappings for Ploceus, generated into a project-local maven repository.
- *
- * Ploceus reads SRG names from a de.oceanlabs.mcp:mcp:<mc>:srg zip holding a joined.srg, which
- * Forge only published up to 1.12.2. From 1.13 on they ship as joined.tsrg inside MCPConfig,
- * so that is converted into the layout Ploceus expects.
- *
- * Methods and fields MCP never named fall back to intermediary names under Ploceus, whereas this
- * code (written against Rift's and later Unimined's MCP setup) refers to them by SRG name. The MCP
- * export is therefore republished as the "<build>-srg" build, mapping every SRG name it lacks to itself.
- */
-def mcpRepo = layout.projectDirectory.dir('.gradle/mcp-repo').asFile
-def mcpBuild = "${project.mcp_version}-srg"
-
-def download = { String path, File target ->
-	// Downloaded directly: resolving through Gradle here would lock the project's
-	// repositories before Loom has finished adding its own
-	target.parentFile.mkdirs()
-	new URI("https://maven.minecraftforge.net/de/oceanlabs/mcp/${path}").toURL().withInputStream { target.bytes = it.bytes }
-}
-
-def writeZip = { File target, Map<String, String> entries ->
-	target.parentFile.mkdirs()
-	def temp = new File(target.parentFile, "${target.name}.tmp")
-	new ZipOutputStream(temp.newOutputStream()).withCloseable { out ->
-		entries.each { name, content ->
-			out.putNextEntry(new ZipEntry(name))
-			out.write(content.getBytes('UTF-8'))
-			out.closeEntry()
-		}
-	}
-	if (!temp.renameTo(target)) throw new GradleException("Could not write ${target}")
-}
-
-def generateMcpMappings = { String mc, String channel, String build ->
-	def srgTarget = new File(mcpRepo, "de/oceanlabs/mcp/mcp/${mc}/mcp-${mc}-srg.zip")
-	def mcpTarget = new File(mcpRepo, "de/oceanlabs/mcp/mcp_${channel}/${build}-srg-${mc}/mcp_${channel}-${build}-srg-${mc}.zip")
-	if (srgTarget.exists() && mcpTarget.exists()) return
-
-	def temp = new File(mcpRepo, 'tmp')
-	def mcpConfig = new File(temp, "mcp_config-${mc}.zip")
-	def mcpExport = new File(temp, "mcp_${channel}-${build}-${mc}.zip")
-	download("mcp_config/${mc}/mcp_config-${mc}.zip", mcpConfig)
-	download("mcp_${channel}/${build}-${mc}/mcp_${channel}-${build}-${mc}.zip", mcpExport)
-
-	def srg = new StringBuilder()
-	def srgMethods = new LinkedHashSet<String>()
-	def srgFields = new LinkedHashSet<String>()
-
-	new ZipFile(mcpConfig).withCloseable { zip ->
-		def tsrg = zip.getEntry('config/joined.tsrg')
-		if (tsrg == null) throw new GradleException("No config/joined.tsrg in ${mcpConfig}")
-
-		String obfClass = null, srgClass = null
-		zip.getInputStream(tsrg).newReader('UTF-8').eachLine { line ->
-			if (line.isBlank()) return
-
-			def parts = line.trim().split(/\s+/)
-			if (!line.startsWith('\t')) {
-				obfClass = parts[0]
-				srgClass = parts[1]
-				srg << "CL: ${obfClass} ${srgClass}\n"
-			} else if (parts.length == 2) {
-				srg << "FD: ${obfClass}/${parts[0]} ${srgClass}/${parts[1]}\n"
-				if (parts[1].startsWith('field_')) srgFields << parts[1]
-			} else if (parts.length == 3) {
-				// Ploceus only reads the obfuscated descriptor, so it is repeated in place of the SRG one
-				srg << "MD: ${obfClass}/${parts[0]} ${parts[1]} ${srgClass}/${parts[2]} ${parts[1]}\n"
-				if (parts[2].startsWith('func_')) srgMethods << parts[2]
-			} else {
-				throw new GradleException("Unexpected line in joined.tsrg: ${line}")
-			}
-		}
-	}
-
-	def csvs = [:]
-	new ZipFile(mcpExport).withCloseable { zip ->
-		['fields.csv', 'methods.csv', 'params.csv'].each { name ->
-			def entry = zip.getEntry(name)
-			if (entry == null) throw new GradleException("No ${name} in ${mcpExport}")
-			csvs[name] = zip.getInputStream(entry).getText('UTF-8')
-		}
-	}
-
-	def withFallbacks = { String csv, Set<String> srgNames ->
-		def named = csv.readLines().drop(1).collect { it.substring(0, it.indexOf(',')) } as Set
-		def out = new StringBuilder(csv)
-		if (!csv.endsWith('\n')) out << '\n'
-		srgNames.each { if (!named.contains(it)) out << "${it},${it},2,\n" }
-		out.toString()
-	}
-	csvs['fields.csv'] = withFallbacks(csvs['fields.csv'], srgFields)
-	csvs['methods.csv'] = withFallbacks(csvs['methods.csv'], srgMethods)
-
-	writeZip(srgTarget, ['joined.srg': srg.toString()])
-	writeZip(mcpTarget, csvs)
-	temp.deleteDir()
-}
-
-generateMcpMappings(project.minecraft_version, project.mcp_channel, project.mcp_version)
-
 loom {
 	accessWidenerPath = file('src/main/resources/fabricated-rift.accesswidener')
 
@@ -178,7 +63,8 @@ loom {
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings ploceus.mcpMappings(project.mcp_channel, mcpBuild)
+	// See McpMappingsExtension in build-logic for why these are generated
+	mappings ploceus.mcpMappings(project.mcp_channel, mcpMappings.generate(project.minecraft_version, project.mcp_channel, project.mcp_version))
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
 	modImplementation "maven.modrinth:mod-remapping-api:${project.mod_remapping_api}"
